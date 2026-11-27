@@ -306,6 +306,59 @@
   .b2b-slot{display:inline-flex; margin-left:-4px;}
   .b2b-slot:empty{display:none;}
   .b2b-badge{font-family:'Oswald',sans-serif; font-size:10px; font-weight:700; letter-spacing:.06em; line-height:1; padding:3px 6px; border-radius:4px; background:rgba(255,107,53,.16); color:var(--b2b-fg); border:1px solid rgba(255,107,53,.35); white-space:nowrap; cursor:help;}
+
+  /* ── Form line, live score, market, details & injuries panels ───── */
+  .form-line{display:flex; align-items:center; gap:6px; margin-top:2px; font-size:10.5px; color:var(--text-faint); font-family:var(--font-mono);}
+  .form-dots{display:inline-flex; gap:2px;}
+  .fd{display:inline-flex; align-items:center; justify-content:center; width:13px; height:13px; border-radius:3px; font-size:8px; font-weight:700; font-family:'Inter',sans-serif; color:#fff; cursor:help;}
+  .fd.w{background:var(--green);}
+  .fd.l{background:var(--red);}
+  .fd.o{background:#8a96a5;}
+  .status-live{color:var(--red); font-weight:700;}
+  .status-live::before{content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--red); margin-right:5px; vertical-align:1px; animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{50%{opacity:.25;}}
+  .status-final{color:var(--text-dim); font-weight:700;}
+  .live-score{font-family:'Oswald',sans-serif; font-weight:700; font-size:20px; min-width:26px; text-align:center; margin-right:6px;}
+  .live-score.won{color:var(--gold);}
+  .pick-check{font-size:10px; margin-left:6px; font-weight:700;}
+  .pick-check.hit{color:var(--green);} .pick-check.miss{color:var(--error);}
+  .market-row{
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:10px;
+    font-family:var(--font-mono); font-size:10.5px; color:var(--text-dim);
+  }
+  .market-row .mk-src{color:var(--text-faint); text-transform:uppercase; letter-spacing:.4px; font-size:9.5px;}
+  .edge-tag{display:inline-block; padding:2px 7px; border-radius:20px; font-size:10px; font-weight:700; font-family:'Inter',sans-serif; background:rgba(46,204,113,0.15); color:var(--green); cursor:help;}
+  .edge-tag.lean{background:rgba(255,184,28,0.15); color:var(--gold);}
+  .card-toggles{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:10px;}
+  .card-toggles .p1-toggle{margin-top:0;}
+  .inj-count{color:var(--b2b-fg); text-decoration:none;}
+  .detail-h{font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; margin:12px 0 6px; font-weight:600;}
+  .detail-h:first-child{margin-top:0;}
+  table.cmp{width:100%; border-collapse:collapse; font-size:11.5px;}
+  table.cmp td{padding:4px 2px; border-bottom:1px solid var(--row-line); font-family:var(--font-mono);}
+  table.cmp td:first-child{text-align:left; width:34%;}
+  table.cmp td:nth-child(2){text-align:center; color:var(--text-faint); font-family:'Inter',sans-serif; font-size:10px; text-transform:uppercase; letter-spacing:.3px;}
+  table.cmp td:last-child{text-align:right; width:34%;}
+  table.cmp tr.head td{font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; border-bottom:1px solid var(--border);}
+  table.cmp .better{color:var(--gold); font-weight:700;}
+  .h2h-list{list-style:none; font-family:var(--font-mono); font-size:11px; color:var(--text-dim);}
+  .h2h-list li{padding:3px 0; border-bottom:1px solid var(--row-line);}
+  .h2h-list li:last-child{border-bottom:none;}
+  .detail-note{font-size:10.5px; color:var(--text-faint); margin-top:4px; line-height:1.4;}
+  .inj-team{font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; margin:10px 0 4px;}
+  .detail-h + .inj-team{margin-top:0;}
+  .inj-item{padding:5px 0; border-bottom:1px solid var(--row-line); font-size:11.5px;}
+  .inj-item:last-child{border-bottom:none;}
+  .inj-top{display:flex; justify-content:space-between; gap:8px; align-items:baseline;}
+  .inj-name{font-weight:600;}
+  .inj-name .pos{color:var(--text-faint); font-weight:400; font-size:10.5px; margin-left:4px;}
+  .inj-item.goalie .inj-name::after{content:' 🥅';}
+  .inj-status{font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; text-transform:uppercase; letter-spacing:.3px;}
+  .inj-status.dtd{background:rgba(255,184,28,0.18); color:var(--gold);}
+  .inj-status.out{background:rgba(200,16,46,0.14); color:var(--error);}
+  .inj-status.ir{background:rgba(155,166,179,0.18); color:var(--text-dim);}
+  .inj-meta{font-size:10.5px; color:var(--text-faint); margin-top:1px;}
+  .inj-comment{font-size:10.5px; color:var(--text-dim); margin-top:2px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
 </style>
 </head>
 <body>
@@ -444,6 +497,342 @@ function jsonpFetch(url){
   });
 }
 
+/* ======================================================================
+   MATCHUP DATA — form, home/road splits, rest, head-to-head, sportsbook
+   lines, live scores and the injury report.
+   Season results come from the sheet (Schedule actual scores, with OT/SO
+   flags from the Game Log). ESPN's public API, fetched straight from the
+   browser, adds the official standings splits (W-L-OTL), the lines and
+   live scores for today and tomorrow, and the injury report. Every ESPN
+   piece is optional: if a request fails, the card leaves that part out.
+   ====================================================================== */
+const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl';
+let _schedule = [], _gameLog = [], _h2hSheet = [];
+let _teamGames = {};      // abbr -> completed games this season, newest first
+let _espnStandings = {};  // abbr -> { overall, home, road, l10, streak }
+let _espnGames = {};      // 'YYYY-MM-DD|AWY|HOM' -> { state, detail, as, hs, ot, odds }
+let _injuries = null;     // abbr -> [injury]; null until loaded
+let _special = {};        // abbr -> { pp, pk, ppRank, pkRank } power play / penalty kill
+let _injuriesFailed = false;
+const _openPanels = new Set();
+let _rendered = null;     // { today:[...], tomorrow:[...] } games last rendered
+
+async function espnJson(url, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms || 10000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+
+/* Calendar day (YYYY-MM-DD) in Eastern time, the zone the sheet's dates use */
+const _etFmt = new Intl.DateTimeFormat('en-CA', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit' });
+function etDay(v){
+  const d = v instanceof Date ? v : new Date(v);
+  return isNaN(d) ? '' : _etFmt.format(d);
+}
+function daysBetween(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+function shortDay(day){ return new Date(day + 'T12:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' }); }
+function seasonStartDay(){
+  const now = new Date();
+  const y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;   // season starts in the fall
+  return y + '-09-01';
+}
+function numOrNull(v){
+  if (v && typeof v === 'object') v = v.value;
+  return v === '' || v == null || isNaN(Number(v)) ? null : Number(v);
+}
+
+/* ── ESPN scoreboard entries (called by loadB2BFromESPN) ─────────────── */
+function americanOdds(v){
+  if (/even/i.test(String(v || ''))) return 100;
+  const n = Number(String(v ?? '').replace(/[^\d.+-]/g, ''));
+  return isFinite(n) && n !== 0 ? n : null;
+}
+function parseOdds(o){
+  if (!o) return null;
+  const side = (k, s) => { const x = o[k] && o[k][s]; return (x && (x.close || x.open)) || {}; };
+  const mlHome = americanOdds(side('moneyline', 'home').odds);
+  const mlAway = americanOdds(side('moneyline', 'away').odds);
+  let total = numOrNull(o.overUnder);
+  if (total == null) total = numOrNull(String(side('total', 'over').line || '').replace(/[^\d.]/g, ''));
+  if (mlHome == null && mlAway == null && total == null) return null;
+  return {
+    provider: (o.provider && o.provider.name) || 'Sportsbook',
+    mlHome, mlAway, total,
+    overOdds: side('total', 'over').odds || '', underOdds: side('total', 'under').odds || '',
+    plHome: side('pointSpread', 'home').line || '', plHomeOdds: side('pointSpread', 'home').odds || '',
+    plAway: side('pointSpread', 'away').line || '', plAwayOdds: side('pointSpread', 'away').odds || '',
+  };
+}
+function recordESPNGame(day, ev, comp){
+  if (!comp) return;
+  const cs = comp.competitors || [];
+  const a = cs.find(c => c.homeAway === 'away'), h = cs.find(c => c.homeAway === 'home');
+  if (!a || !h) return;
+  const away = b2bKey(a.team && a.team.abbreviation), home = b2bKey(h.team && h.team.abbreviation);
+  const status = comp.status || ev.status || {};
+  const st = status.type || {};
+  const prev = _espnGames[day + '|' + away + '|' + home];
+  _espnGames[day + '|' + away + '|' + home] = {
+    day, away, home,
+    state: st.state || '',
+    detail: st.shortDetail || st.detail || '',
+    as: numOrNull(a.score), hs: numOrNull(h.score),
+    ot: (status.period || 0) > 3 || /OT|SO/i.test(st.shortDetail || ''),
+    // lines disappear once a game starts; keep the last ones seen
+    odds: parseOdds(comp.odds && comp.odds[0]) || (prev && prev.odds) || null,
+  };
+}
+function espnGame(g){ return _espnGames[g._day + '|' + g['Away Team'] + '|' + g['Home Team']] || null; }
+
+/* ── Official standings splits ──────────────────────────────────────── */
+async function loadESPNStandings(){
+  try {
+    const s = await espnJson('https://site.api.espn.com/apis/v2/sports/hockey/nhl/standings');
+    const entries = [];
+    (function walk(n){
+      if (!n) return;
+      if (n.standings && n.standings.entries) entries.push(...n.standings.entries);
+      (n.children || []).forEach(walk);
+    })(s);
+    entries.forEach(e => {
+      const by = {};
+      (e.stats || []).forEach(x => { by[String(x.type || x.name || '').toLowerCase()] = x; });
+      const rec = k => by[k] ? String(by[k].summary || by[k].displayValue || '').split(',')[0].trim() : '';
+      _espnStandings[b2bKey(e.team && e.team.abbreviation)] = {
+        overall: rec('total'), home: rec('home'), road: rec('road'), l10: rec('lasttengames'),
+        streak: by.streak ? String(by.streak.displayValue || '') : '',
+      };
+    });
+  } catch (e) { /* fall back to the sheet's records */ }
+  rerenderGames();
+}
+
+/* ── Special teams: every team's PP% and PK% in one ESPN request ───── */
+function ordinal(n){ const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+async function loadSpecialTeams(){
+  try {
+    const j = await espnJson('https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/statistics/byteam', 15000);
+    // each team's category values line up with the league-level category names
+    const names = {};
+    (j.categories || []).forEach(c => { names[c.name] = c.names || []; });
+    const val = (t, cat, stat) => {
+      const c = (t.categories || []).find(x => x.name === cat);
+      const i = (names[cat] || []).indexOf(stat);
+      return c && i >= 0 ? numOrNull((c.values || [])[i]) : null;
+    };
+    const rows = (j.teams || []).map(t => ({
+      abbr: b2bKey(t.team && t.team.abbreviation),
+      pp: val(t, 'offensive', 'powerPlayPct'),
+      pk: val(t, 'defensive', 'penaltyKillPct'),
+    })).filter(r => r.abbr);
+    const rank = (k, r) => r[k] == null ? null : 1 + rows.filter(x => x[k] != null && x[k] > r[k]).length;
+    rows.forEach(r => { _special[r.abbr] = { pp: r.pp, pk: r.pk, ppRank: rank('pp', r), pkRank: rank('pk', r) }; });
+  } catch (e) { /* the rows are left out */ }
+  rerenderGames();
+}
+
+/* ── Injury report ─────────────────────────────────────────────────── */
+function injClass(i){
+  const s = (i.status + ' ' + i.fantasy).toLowerCase();
+  if (s.includes('day-to-day')) return 'dtd';
+  if (s.includes('injured reserve') || /\bir\b/.test(s)) return 'ir';
+  return 'out';   // Out, Suspension
+}
+function injLabel(i){
+  const s = i.status.toLowerCase();
+  if (s.includes('day-to-day')) return 'DTD';
+  if (s.includes('suspen')) return 'SUSP';
+  if (s.includes('injured reserve')) return /IR-LT/i.test(i.fantasy) ? 'LTIR' : 'IR';
+  return i.status ? i.status.toUpperCase() : 'OUT';
+}
+async function loadInjuries(){
+  try {
+    const data = await espnJson(ESPN_SITE + '/injuries', 20000);
+    const out = {};
+    (data.injuries || []).forEach(grp => {
+      const list = grp.injuries || [];
+      const withTeam = list.find(i => i.athlete && i.athlete.team && i.athlete.team.abbreviation);
+      const key = withTeam ? b2bKey(withTeam.athlete.team.abbreviation) : 'name:' + String(grp.displayName || '').toLowerCase();
+      list.forEach(i => {
+        const ath = i.athlete || {}, det = i.details || {};
+        const injury = [det.side && det.side !== 'Not Specified' ? det.side : '', det.type || '', det.detail && det.detail !== 'Not Specified' ? det.detail : '']
+          .filter(Boolean).join(' ');
+        (out[key] = out[key] || []).push({
+          name: ath.displayName || ath.shortName || '',
+          pos: (ath.position && ath.position.abbreviation) || '',
+          status: String(i.status || ''),
+          fantasy: String((det.fantasyStatus && det.fantasyStatus.abbreviation) || ''),
+          injury,
+          returnDate: det.returnDate || '',
+          updated: i.date || '',
+          comment: i.shortComment || '',
+        });
+      });
+    });
+    const order = { dtd:0, out:1, ir:2 };
+    Object.values(out).forEach(list => list.sort((a, b) =>
+      order[injClass(a)] - order[injClass(b)] || (b.pos === 'G') - (a.pos === 'G') || a.name.localeCompare(b.name)));
+    _injuries = out;
+  } catch (e) { _injuriesFailed = true; }
+  rerenderGames();
+}
+function injuriesFor(abbr){
+  if (!_injuries) return null;
+  if (_injuries[abbr]) return _injuries[abbr];
+  const r = _rankingMap[abbr];
+  return (r && _injuries['name:' + String(r.Team || '').toLowerCase()]) || [];
+}
+
+/* ── Season results → per-team game lists ─────────────────────────── */
+function buildResults(){
+  const start = seasonStartDay();
+  const byKey = {};
+  const otByKey = {};
+  const add = (day, away, home, as, hs, ot) => {
+    if (!day || day < start || !away || !home || as == null || hs == null) return;
+    const k = day + '|' + away + '|' + home;
+    const prev = byKey[k];
+    byKey[k] = { day, away, home, as, hs, ot: ot != null ? ot : (prev ? prev.ot : null) };
+  };
+  _gameLog.forEach(g => {
+    const day = etDay(g.Date);
+    const ot = String(g['OT/SO? (Y/N)'] || '').trim().toUpperCase();
+    if (ot) otByKey[day + '|' + g['Away Team'] + '|' + g['Home Team']] = ot === 'Y';
+  });
+  _schedule.forEach(g => {
+    const day = etDay(g.Date);
+    add(day, g['Away Team'], g['Home Team'], numOrNull(g['Act Away']), numOrNull(g['Act Home']),
+        otByKey[day + '|' + g['Away Team'] + '|' + g['Home Team']]);
+  });
+  _gameLog.forEach(g => {
+    const day = etDay(g.Date);
+    add(day, g['Away Team'], g['Home Team'], numOrNull(g['Away Score']), numOrNull(g['Home Score']),
+        otByKey[day + '|' + g['Away Team'] + '|' + g['Home Team']]);
+  });
+  // ESPN finals from yesterday/today are newer than the sheet and say OT/SO for sure
+  Object.values(_espnGames).forEach(e => { if (e.state === 'post') add(e.day, e.away, e.home, e.as, e.hs, e.ot); });
+
+  _teamGames = {};
+  Object.values(byKey).forEach(r => {
+    if (r.as === r.hs) return;   // not a finished hockey game
+    const push = (team, opp, home, gf, ga) => (_teamGames[team] = _teamGames[team] || []).push({
+      day: r.day, opp, home, gf, ga, ot: r.ot, res: gf > ga ? 'W' : (r.ot ? 'OTL' : 'L'),
+    });
+    push(r.away, r.home, false, r.as, r.hs);
+    push(r.home, r.away, true, r.hs, r.as);
+  });
+  Object.values(_teamGames).forEach(list => list.sort((a, b) => b.day.localeCompare(a.day)));
+}
+
+function gamesBefore(abbr, day){ return (_teamGames[abbr] || []).filter(g => g.day < day); }
+function summarize(list){
+  const s = { n:list.length, w:0, l:0, o:0, gf:0, ga:0 };
+  list.forEach(g => { if (g.res === 'W') s.w++; else if (g.res === 'OTL') s.o++; else s.l++; s.gf += g.gf; s.ga += g.ga; });
+  s.rec = `${s.w}-${s.l}-${s.o}`;
+  s.ptPct = s.n ? (2*s.w + s.o) / (2*s.n) : null;
+  s.gfpg = s.n ? s.gf / s.n : null;
+  s.gapg = s.n ? s.ga / s.n : null;
+  return s;
+}
+function computedStreak(list){
+  if (!list.length) return '';
+  const first = list[0].res === 'W' ? 'W' : 'L';
+  let n = 0;
+  for (const g of list){ if ((g.res === 'W' ? 'W' : 'L') !== first) break; n++; }
+  return first + n;
+}
+function recPtPct(rec){
+  const m = String(rec || '').match(/^(\d+)-(\d+)(?:-(\d+))?$/);
+  if (!m) return null;
+  const w = +m[1], l = +m[2], o = +(m[3] || 0), n = w + l + o;
+  return n ? (2*w + o) / (2*n) : null;
+}
+
+/* Everything one side of a card needs, for the game on `day` */
+function teamContext(abbr, day, side, live){
+  const prior = gamesBefore(abbr, day);
+  const l5 = summarize(prior.slice(0, 5));
+  const l10 = summarize(prior.slice(0, 10));
+  const isHome = side === 'home';
+  const split = summarize(prior.filter(g => g.home === isHome));
+  const es = _espnStandings[abbr] || {};
+  const r = _rankingMap[abbr] || {};
+  // ESPN's L10/streak/splits are official but already include a finished game; use ours then
+  const l10Rec = (!live && es.l10) || (l10.n ? l10.rec : '');
+  const streak = (!live && es.streak) || computedStreak(prior) || r.Streak || '';
+  const splitRec = (!live && (isHome ? es.home : es.road)) || (split.n ? split.rec : '');
+  const prevDay = b2bDay(daysBetween(b2bDay(0), day) - 1);
+  const playedYesterday = !!(_b2bPlayed[abbr] && _b2bPlayed[abbr].has(prevDay));
+  const last = prior[0];
+  let rest = last ? daysBetween(last.day, day) - 1 : null;
+  if (playedYesterday) rest = 0;
+  let in7 = prior.filter(g => daysBetween(g.day, day) <= 7).length;
+  if (playedYesterday && (!last || last.day !== prevDay)) in7++;   // yesterday's game isn't final yet
+  return { abbr, prior, l5, l10, l10Rec, streak, split, splitRec, rest, in7, isHome };
+}
+
+function seasonSeries(away, home, day){
+  return (_teamGames[away] || []).filter(g => g.opp === home && g.day < day);
+}
+function sheetH2H(away, home){
+  const row = _h2hSheet.find(r => (r['Team A'] === away && r['Team B'] === home) || (r['Team A'] === home && r['Team B'] === away));
+  if (!row) return null;
+  let rec = String(row['Last 5 Meetings (A record)'] || '').trim();
+  if (!/^\d+-\d+/.test(rec)) return null;
+  if (row['Team A'] !== away) rec = rec.split('-').reverse().join('-');
+  return { rec, avg: numOrNull(row['Last 5 Avg Total Goals']) };
+}
+
+/* Market maths: American odds -> implied probability, then remove the vig */
+function impliedProb(ml){ return ml == null ? null : ml < 0 ? -ml / (-ml + 100) : 100 / (ml + 100); }
+function fmtML(ml){ return ml == null ? '—' : (ml > 0 ? '+' : '') + ml; }
+function marketView(g){
+  const e = espnGame(g);
+  const o = e && e.odds;
+  if (!o) return null;
+  const homeModel = Number(g['Home Win%']) || 0;
+  let fairHome = null, edgeHome = null;
+  const ih = impliedProb(o.mlHome), ia = impliedProb(o.mlAway);
+  if (ih != null && ia != null){ fairHome = ih / (ih + ia); edgeHome = homeModel - fairHome; }
+  const modelTotal = numOrNull(g['Total (O/U)']);
+  const totalDiff = o.total != null && modelTotal != null ? modelTotal - o.total : null;
+  return { o, homeModel, fairHome, edgeHome, modelTotal, totalDiff };
+}
+const EDGE_MIN = 0.03, TOTAL_LEAN_MIN = 0.5;
+
+/* Re-draw both days, keeping any panels the user had open */
+function rerenderGames(){
+  if (!_rendered) return;
+  renderDayGames(_rendered.today, 'today-games', 'today-subtitle', 'Today · ' + new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}));
+  renderDayGames(_rendered.tomorrow, 'tomorrow-games', 'tomorrow-subtitle', 'Tomorrow · ' + new Date(Date.now()+86400000).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}));
+  applyB2BBadges();
+}
+function togglePanel(id){
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('open');
+  if (el.classList.contains('open')) _openPanels.add(id); else _openPanels.delete(id);
+}
+
+/* Live scores: while any of today's games is unfinished, refresh ESPN's
+   scoreboard every 2 minutes (only when the page is visible). */
+setInterval(async () => {
+  if (document.hidden || !_rendered || !_rendered.today.length) return;
+  const pending = _rendered.today.some(g => { const e = espnGame(g); return !e || e.state !== 'post'; });
+  if (!pending) return;
+  const day = b2bDay(0);
+  try {
+    const data = await espnJson(`${ESPN_SITE}/scoreboard?dates=${day.replace(/-/g,'')}`);
+    (data.events || []).forEach(ev => recordESPNGame(day, ev, ev.competitions && ev.competitions[0]));
+    buildResults();
+    rerenderGames();
+  } catch (e) { /* try again next time */ }
+}, 120000);
+
 /* ── Boot ─────────────────────────────────────────────────────────── */
 /* ── Back-to-back badges ─────────────────────────────────────────────
    A team is on a back-to-back when it also played the calendar day
@@ -485,22 +874,26 @@ function applyB2BBadges(){
       : '';
   });
 }
+/* ESPN's scoreboard for yesterday, today and tomorrow. Besides the
+   back-to-back days, it gives live/final scores (yesterday's and today's
+   finals also feed Last 5 / Last 10 before the sheet catches up) and the
+   sportsbook lines for today's and tomorrow's games. */
 async function loadB2BFromESPN(){
-  await Promise.all([-1, 0].map(async offset => {
+  await Promise.all([-1, 0, 1].map(async offset => {
     const day = b2bDay(offset);
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
-      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${B2B_ESPN_PATH}/scoreboard?dates=${day.replace(/-/g,'')}`, { signal: ctrl.signal, cache: 'no-store' });
-      clearTimeout(t);
-      if (!res.ok) return;
-      const data = await res.json();
-      (data.events || []).forEach(ev =>
-        ((ev.competitions && ev.competitions[0] && ev.competitions[0].competitors) || [])
-          .forEach(c => b2bAddGame(c.team && c.team.abbreviation, day)));
+      const data = await espnJson(`https://site.api.espn.com/apis/site/v2/sports/${B2B_ESPN_PATH}/scoreboard?dates=${day.replace(/-/g,'')}`);
+      (data.events || []).forEach(ev => {
+        const comp = ev.competitions && ev.competitions[0];
+        const cs = (comp && comp.competitors) || [];
+        cs.forEach(c => b2bAddGame(c.team && c.team.abbreviation, day));
+        recordESPNGame(day, ev, comp);
+      });
     } catch (e) { /* offline / blocked: fall back to sheet data only */ }
   }));
   applyB2BBadges();
+  buildResults();
+  rerenderGames();
 }
 const _b2bReady = loadB2BFromESPN();
 
@@ -535,12 +928,17 @@ async function loadAll(){
       b2bAddGame(g['Away Team'], day);
       b2bAddGame(g['Home Team'], day);
     });
-    todayGames.forEach(g => { g._b2bOffset = 0; });
-    tomorrowGames.forEach(g => { g._b2bOffset = 1; });
+    todayGames.forEach(g => { g._b2bOffset = 0; g._day = b2bDay(0); });
+    tomorrowGames.forEach(g => { g._b2bOffset = 1; g._day = b2bDay(1); });
 
-    renderDayGames(todayGames, 'today-games', 'today-subtitle', 'Today · ' + new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}));
-    renderDayGames(tomorrowGames, 'tomorrow-games', 'tomorrow-subtitle', 'Tomorrow · ' + new Date(Date.now()+86400000).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}));
-    applyB2BBadges();
+    // Season results for Last 5 / Last 10, home/road splits, rest and head-to-head
+    _schedule = schedule;
+    _gameLog = data.gameLog || [];
+    _h2hSheet = data.headToHead || [];
+    buildResults();
+
+    _rendered = { today: todayGames, tomorrow: tomorrowGames };
+    rerenderGames();
 
     document.getElementById('standings-subtitle').textContent =
       'Updated through ' + ts.toLocaleDateString('en-US',{month:'long',day:'numeric'}) + ' results';
@@ -603,13 +1001,15 @@ function esc(s){
 }
 
 /* Record line: season record, then the split that matters for this game in parentheses.
-   Away team shows its AWAY record, home team shows its HOME record (W-L; the split's L includes OT losses). */
+   Away team shows its ROAD record, home team shows its HOME record. ESPN's
+   official W-L-OTL split is used when it has loaded; otherwise the sheet's W-L. */
 function recordLine(r, side){
   const overall = `${r.W ?? ''}-${r.L ?? ''}${r.OTL ? '-'+r.OTL : ''}`;
+  const es = _espnStandings[r.Abbr];
   const split = side === 'away'
-    ? `${r['Away W'] ?? 0}-${r['Away L'] ?? 0}`
-    : `${r['Home W'] ?? 0}-${r['Home L'] ?? 0}`;
-  return `${overall} (${split}) · Elo ${r.Elo ?? '—'}`;
+    ? (es && es.road) || `${r['Away W'] ?? 0}-${r['Away L'] ?? 0}`
+    : (es && es.home) || `${r['Home W'] ?? 0}-${r['Home L'] ?? 0}`;
+  return `${overall} · ${side === 'away' ? 'Road' : 'Home'} ${split} · Elo ${r.Elo ?? '—'}`;
 }
 
 /* Goalie name + stats from the Goalies tab (SV%, GAA, record) + where the pick came from */
@@ -630,6 +1030,154 @@ function goalieLine(teamAbbr, name, source){
   return `<div class="team-goalie">🥅 ${esc(name)}${badge}${stats}</div>`;
 }
 
+/* Last-5 squares, oldest on the left, newest on the right */
+function formDots(ctx){
+  return ctx.prior.slice(0, 5).reverse().map(g => {
+    const cls = g.res === 'W' ? 'w' : g.res === 'OTL' ? 'o' : 'l';
+    const letter = g.res === 'W' ? 'W' : g.res === 'OTL' ? 'O' : 'L';
+    const tip = `${shortDay(g.day)} · ${g.res === 'OTL' ? 'OT/SO loss' : g.res} ${g.gf}-${g.ga} ${g.home ? 'vs' : '@'} ${g.opp}${g.ot && g.res === 'W' ? ' (OT/SO)' : ''}`;
+    return `<span class="fd ${cls}" title="${esc(tip)}">${letter}</span>`;
+  }).join('');
+}
+function formLine(ctx){
+  if (!ctx.prior.length && !ctx.l10Rec) return '';
+  const bits = [];
+  if (ctx.l10Rec) bits.push('L10 ' + ctx.l10Rec);
+  if (ctx.streak) bits.push(ctx.streak);
+  return `<div class="form-line"><span class="form-dots">${formDots(ctx)}</span><span>${esc(bits.join(' · '))}</span></div>`;
+}
+
+function pct(v, d){ return v == null ? '—' : (v*100).toFixed(d || 0) + '%'; }
+function num2(v){ return v == null ? '—' : v.toFixed(2); }
+function signedPct(v){ return v == null ? '—' : (v > 0 ? '+' : '') + (v*100).toFixed(1) + '%'; }
+
+/* One comparison row. better: 'high' | 'low' | null, compared on aVal/hVal */
+function cmpRow(label, aTxt, hTxt, aVal, hVal, better){
+  let ac = '', hc = '';
+  if (better && aVal != null && hVal != null && aVal !== hVal){
+    const aWins = better === 'high' ? aVal > hVal : aVal < hVal;
+    ac = aWins ? 'better' : ''; hc = aWins ? '' : 'better';
+  }
+  return `<tr><td class="${ac}">${esc(aTxt || '—')}</td><td>${esc(label)}</td><td class="${hc}">${esc(hTxt || '—')}</td></tr>`;
+}
+function goalDiffPg(r){ const f = numOrNull(r['GF/G']), a = numOrNull(r['GA/G']); return f == null || a == null ? null : f - a; }
+function stTxt(v, rank){ return v == null ? '' : `${v.toFixed(1)}%${rank ? ` (${ordinal(rank)})` : ''}`; }
+function specialRows(away, home){
+  const a = _special[away], h = _special[home];
+  if (!a && !h) return '';
+  const A = a || {}, H = h || {};
+  const idx = x => x.pp != null && x.pk != null ? x.pp + x.pk : null;
+  return cmpRow('Power play %', stTxt(A.pp, A.ppRank), stTxt(H.pp, H.ppRank), A.pp, H.pp, 'high')
+       + cmpRow('Penalty kill %', stTxt(A.pk, A.pkRank), stTxt(H.pk, H.pkRank), A.pk, H.pk, 'high')
+       + cmpRow('PP% + PK%', idx(A) == null ? '' : idx(A).toFixed(1), idx(H) == null ? '' : idx(H).toFixed(1), idx(A), idx(H), 'high');
+}
+function restTxt(r){ return r == null ? '—' : r === 0 ? 'B2B' : r + (r === 1 ? ' day' : ' days'); }
+
+function detailsPanel(g, A, H, mk){
+  const away = A.abbr, home = H.abbr;
+  const awayR = _rankingMap[away] || {}, homeR = _rankingMap[home] || {};
+  let html = `<div class="detail-h">Form &amp; splits</div>
+  <table class="cmp">
+    <tr class="head"><td>${esc(away)}</td><td></td><td>${esc(home)}</td></tr>
+    ${cmpRow('Last 5', A.l5.n ? A.l5.rec : '', H.l5.n ? H.l5.rec : '', A.l5.ptPct, H.l5.ptPct, 'high')}
+    ${cmpRow('Last 10', A.l10Rec, H.l10Rec, recPtPct(A.l10Rec), recPtPct(H.l10Rec), 'high')}
+    ${cmpRow('L10 goals for/gm', num2(A.l10.gfpg), num2(H.l10.gfpg), A.l10.gfpg, H.l10.gfpg, 'high')}
+    ${cmpRow('L10 goals agst/gm', num2(A.l10.gapg), num2(H.l10.gapg), A.l10.gapg, H.l10.gapg, 'low')}
+    ${cmpRow('Streak', A.streak, H.streak, null, null, null)}
+    ${cmpRow('Road · Home record', A.splitRec, H.splitRec, recPtPct(A.splitRec), recPtPct(H.splitRec), 'high')}
+    ${cmpRow('Road · Home GF/gm', num2(A.split.gfpg), num2(H.split.gfpg), A.split.gfpg, H.split.gfpg, 'high')}
+    ${cmpRow('Road · Home GA/gm', num2(A.split.gapg), num2(H.split.gapg), A.split.gapg, H.split.gapg, 'low')}
+    ${cmpRow('Season GF/GA per gm', awayR['GF/G'] != null ? `${awayR['GF/G']} / ${awayR['GA/G']}` : '', homeR['GF/G'] != null ? `${homeR['GF/G']} / ${homeR['GA/G']}` : '',
+             goalDiffPg(awayR), goalDiffPg(homeR), 'high')}
+    ${specialRows(away, home)}
+    ${cmpRow('Rest', restTxt(A.rest), restTxt(H.rest), A.rest, H.rest, 'high')}
+    ${cmpRow('Games, last 7 days', String(A.in7), String(H.in7), A.in7, H.in7, 'low')}
+  </table>`;
+
+  // Head-to-head
+  const series = seasonSeries(away, home, g._day);
+  const sh = sheetH2H(away, home);
+  html += `<div class="detail-h">Head-to-head</div>`;
+  if (series.length){
+    const aw = series.filter(x => x.res === 'W').length, hw = series.length - aw;
+    const lead = aw === hw ? `Season series tied ${aw}-${hw}` : `${aw > hw ? away : home} leads season series ${Math.max(aw,hw)}-${Math.min(aw,hw)}`;
+    html += `<div class="detail-note" style="margin:0 0 4px;">${esc(lead)}</div><ul class="h2h-list">` + series.map(x => {
+      const aG = x.gf, hG = x.ga;   // from the away team's point of view
+      const score = x.home ? `${home} ${hG} @ ${away} ${aG}` : `${away} ${aG} @ ${home} ${hG}`;
+      return `<li>${esc(shortDay(x.day))} · ${esc(score)}${x.ot ? ' (OT/SO)' : ''}</li>`;
+    }).join('') + '</ul>';
+  } else {
+    html += `<div class="detail-note" style="margin:0;">First meeting this season.</div>`;
+  }
+  if (sh) html += `<div class="detail-note">Last 5 meetings, incl. last season: ${esc(away)} ${esc(sh.rec)}${sh.avg != null ? ` · avg ${sh.avg.toFixed(1)} total goals` : ''}</div>`;
+
+  // Market vs model
+  if (mk){
+    const o = mk.o;
+    html += `<div class="detail-h">Model vs market · ${esc(o.provider)}</div>
+    <table class="cmp">
+      <tr class="head"><td>${esc(away)}</td><td></td><td>${esc(home)}</td></tr>
+      ${cmpRow('Moneyline', fmtML(o.mlAway), fmtML(o.mlHome), null, null, null)}
+      ${mk.fairHome != null ? cmpRow('Market win % (no vig)', pct(1 - mk.fairHome, 1), pct(mk.fairHome, 1), null, null, null) : ''}
+      ${cmpRow('Model win %', pct(1 - mk.homeModel, 1), pct(mk.homeModel, 1), null, null, null)}
+      ${mk.edgeHome != null ? cmpRow('Model edge', signedPct(-mk.edgeHome), signedPct(mk.edgeHome), -mk.edgeHome, mk.edgeHome, 'high') : ''}
+      ${o.plAway || o.plHome ? cmpRow('Puck line', `${o.plAway} (${o.plAwayOdds})`, `${o.plHome} (${o.plHomeOdds})`, null, null, null) : ''}
+    </table>`;
+    if (o.total != null){
+      html += `<div class="detail-note">Total: line ${o.total} (o ${esc(o.overOdds)} / u ${esc(o.underOdds)}) · model ${mk.modelTotal ?? '—'}${mk.totalDiff != null ? ` (${mk.totalDiff > 0 ? '+' : ''}${mk.totalDiff.toFixed(1)})` : ''}</div>`;
+    }
+    html += `<div class="detail-note">Edge = model win % minus the market's no-vig win %. Lines from ESPN; check your book before betting.</div>`;
+  }
+  return html;
+}
+
+function injuriesPanel(away, home){
+  if (_injuriesFailed) return '<div class="detail-note" style="margin:0;">Injury report couldn’t load (ESPN didn’t respond).</div>';
+  if (!_injuries) return '<div class="detail-note" style="margin:0;">Loading injury report…</div>';
+  const team = abbr => {
+    const list = injuriesFor(abbr) || [];
+    const body = list.length ? list.map(i => `
+      <div class="inj-item${i.pos === 'G' ? ' goalie' : ''}">
+        <div class="inj-top">
+          <span class="inj-name">${esc(i.name)}<span class="pos">${esc(i.pos)}</span></span>
+          <span class="inj-status ${injClass(i)}" title="${esc(i.status + (i.fantasy ? ' · ' + i.fantasy : ''))}">${esc(injLabel(i))}</span>
+        </div>
+        <div class="inj-meta">${esc([i.injury, i.returnDate ? 'est. return ' + shortDay(i.returnDate.slice(0,10)) : '', i.updated ? 'updated ' + shortDay(etDay(i.updated)) : ''].filter(Boolean).join(' · '))}</div>
+        ${i.comment && i.comment.length > 15 ? `<div class="inj-comment" title="${esc(i.comment)}">${esc(i.comment)}</div>` : ''}
+      </div>`).join('') : '<div class="detail-note" style="margin:0 0 4px;">No injuries listed.</div>';
+    return `<div class="inj-team">${esc(abbr)} <span style="font-family:var(--font-body);font-weight:400;font-size:11px;color:var(--text-faint);">${list.length} listed</span></div>${body}`;
+  };
+  return '<div class="detail-h">Injury report</div>' + team(away) + team(home) + '<div class="detail-note">Source: ESPN injury report. DTD = day-to-day, IR = injured reserve, LTIR = long-term IR.</div>';
+}
+function injuryToggleLabel(away, home){
+  if (_injuriesFailed) return 'Injuries';
+  if (!_injuries) return 'Injuries…';
+  const cnt = abbr => {
+    const list = injuriesFor(abbr) || [];
+    const dtd = list.filter(i => injClass(i) === 'dtd').length;
+    return `${abbr} ${list.length}${dtd ? ` (${dtd} DTD)` : ''}`;
+  };
+  return `Injuries · ${cnt(away)} · ${cnt(home)}`;
+}
+
+function marketRow(g, mk){
+  if (!mk) return '';
+  const o = mk.o, away = g['Away Team'], home = g['Home Team'];
+  const bits = [];
+  if (o.mlAway != null || o.mlHome != null) bits.push(`<span>ML ${esc(away)} ${fmtML(o.mlAway)} / ${esc(home)} ${fmtML(o.mlHome)}</span>`);
+  if (o.total != null) bits.push(`<span>O/U ${o.total}</span>`);
+  if (mk.edgeHome != null && Math.abs(mk.edgeHome) >= EDGE_MIN){
+    const team = mk.edgeHome > 0 ? home : away;
+    const model = mk.edgeHome > 0 ? mk.homeModel : 1 - mk.homeModel;
+    const mkt = mk.edgeHome > 0 ? mk.fairHome : 1 - mk.fairHome;
+    bits.push(`<span class="edge-tag" title="Model ${pct(model,1)} vs market ${pct(mkt,1)} (no-vig)">Value ${esc(team)} +${(Math.abs(mk.edgeHome)*100).toFixed(1)}%</span>`);
+  }
+  if (mk.totalDiff != null && Math.abs(mk.totalDiff) >= TOTAL_LEAN_MIN){
+    bits.push(`<span class="edge-tag lean" title="Model total ${mk.modelTotal} vs line ${o.total}">${mk.totalDiff > 0 ? 'Over' : 'Under'} lean</span>`);
+  }
+  return `<div class="market-row"><span class="mk-src">${esc(o.provider)}</span>${bits.join('')}</div>`;
+}
+
 function renderGameCard(g){
   const away = g['Away Team'], home = g['Home Team'];
   const awayR = _rankingMap[away] || {}, homeR = _rankingMap[home] || {};
@@ -639,12 +1187,36 @@ function renderGameCard(g){
   const p1HomeWinPct = Number(g['1P Home Win%']) || 0;
   const p1AwayWinPct = 1 - p1HomeWinPct;
   const p1HomeFav = p1HomeWinPct >= 0.5;
-  const cardId = 'p1-' + away + '-' + home + '-' + Math.random().toString(36).slice(2,7);
+  const cardId = 'gc-' + String(g._day + '-' + away + '-' + home).replace(/[^A-Za-z0-9]/g, '-');
+  const open = suffix => _openPanels.has(cardId + suffix) ? ' open' : '';
+
+  const live = espnGame(g);
+  const started = live && (live.state === 'in' || live.state === 'post') && live.as != null && live.hs != null;
+  // ESPN's standings only change once a game is final, so they stay right while it's live
+  const final = !!(started && live.state === 'post');
+  const A = teamContext(away, g._day, 'away', final);
+  const H = teamContext(home, g._day, 'home', final);
+  const mk = started ? null : marketView(g);
+
+  let statusHtml = esc(fmtTip(g['Tip Time']));
+  let pickHtml = '';
+  if (started){
+    statusHtml = live.state === 'post'
+      ? `<span class="status-final">${esc(live.detail || 'Final').toUpperCase()}</span>`
+      : `<span class="status-live">${esc(live.detail || 'Live')}</span>`;
+    if (live.state === 'post' && live.as !== live.hs){
+      const winner = live.as > live.hs ? away : home;
+      const hit = winner === (homeFav ? home : away);
+      pickHtml = `<span class="pick-check ${hit ? 'hit' : 'miss'}">${hit ? '✓ Model pick won' : '✗ Model pick lost'}</span>`;
+    }
+  }
+  const scoreCell = (mine, theirs) => started
+    ? `<span class="live-score${live.state === 'post' && mine > theirs ? ' won' : ''}">${mine}</span>` : '';
 
   return `
-  <div class="game-card">
+  <div class="game-card" id="${cardId}">
     <div class="game-time">
-      <span>${fmtTip(g['Tip Time'])}</span>
+      <span>${statusHtml}</span>
       <span class="game-conf">${awayR.Conf ? (awayR.Conf.slice(0,4).toUpperCase()) : ''}</span>
     </div>
     <div class="matchup-row">
@@ -653,9 +1225,11 @@ function renderGameCard(g){
         ${b2bSlot(away, g._b2bOffset || 0)}
         <div>
           <div class="team-meta">${recordLine(awayR, 'away')}</div>
+          ${formLine(A)}
           ${goalieLine(away, g['Away Goalie'], g['Away Goalie Source'])}
         </div>
       </div>
+      ${scoreCell(live && live.as, live && live.hs)}
       <span class="win-pct ${!homeFav ? 'favored' : ''}">${(awayWinPct*100).toFixed(0)}%</span>
     </div>
     <div class="vs-divider">@</div>
@@ -665,9 +1239,11 @@ function renderGameCard(g){
         ${b2bSlot(home, g._b2bOffset || 0)}
         <div>
           <div class="team-meta">${recordLine(homeR, 'home')}</div>
+          ${formLine(H)}
           ${goalieLine(home, g['Home Goalie'], g['Home Goalie Source'])}
         </div>
       </div>
+      ${scoreCell(live && live.hs, live && live.as)}
       <span class="win-pct ${homeFav ? 'favored' : ''}">${(homeWinPct*100).toFixed(0)}%</span>
     </div>
 
@@ -676,10 +1252,15 @@ function renderGameCard(g){
       <div class="pred-box"><div class="label">Total (O/U)</div><div class="value">${g['Total (O/U)']}</div></div>
       <div class="pred-box"><div class="label">Puck Line</div><div class="value">${home} ${g['Puck Line (Home)'] > 0 ? '+' : ''}${g['Puck Line (Home)']}</div></div>
     </div>
-    <span class="conf-badge ${confClass(g['Confidence'])}">${g['Confidence'] || '—'} pick</span>
+    ${marketRow(g, mk)}
+    <span class="conf-badge ${confClass(g['Confidence'])}">${g['Confidence'] || '—'} pick</span>${pickHtml}
 
-    <div class="p1-toggle" onclick="document.getElementById('${cardId}').classList.toggle('open')">▾ 1st Period prediction</div>
-    <div class="p1-panel" id="${cardId}">
+    <div class="card-toggles">
+      <span class="p1-toggle" onclick="togglePanel('${cardId}-p1')">▾ 1st Period</span>
+      <span class="p1-toggle" onclick="togglePanel('${cardId}-det')">▾ Matchup details</span>
+      <span class="p1-toggle" onclick="togglePanel('${cardId}-inj')">▾ ${esc(injuryToggleLabel(away, home))}</span>
+    </div>
+    <div class="p1-panel${open('-p1')}" id="${cardId}-p1">
       <div class="matchup-row" style="padding:2px 0;">
         <span style="font-size:12px;color:var(--text-dim);">${away} 1P Win%</span>
         <span class="win-pct ${!p1HomeFav ? 'favored' : ''}" style="font-size:13px;">${(p1AwayWinPct*100).toFixed(0)}%</span>
@@ -694,6 +1275,8 @@ function renderGameCard(g){
         <div class="pred-box"><div class="label">1P Pick</div><div class="value" style="font-size:11px;">${g['1P Confidence'] || '—'}</div></div>
       </div>
     </div>
+    <div class="p1-panel${open('-det')}" id="${cardId}-det">${detailsPanel(g, A, H, mk)}</div>
+    <div class="p1-panel${open('-inj')}" id="${cardId}-inj">${injuriesPanel(away, home)}</div>
   </div>`;
 }
 
@@ -929,6 +1512,9 @@ function runPredictor(){
     </div>`;
 }
 
+loadESPNStandings();
+loadSpecialTeams();
+loadInjuries();
 loadAll();
 </script>
 </body>
