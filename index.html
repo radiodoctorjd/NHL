@@ -261,6 +261,7 @@
   .acc-stat .k{font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.4px;}
   .acc-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,440px),1fr)); gap:18px; margin-bottom:20px;}
   .acc-grid h3{font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; text-transform:uppercase; letter-spacing:.4px; margin:0 0 8px;}
+  .acc-section{font-family:'Oswald',sans-serif; font-weight:600; font-size:18px; text-transform:uppercase; letter-spacing:.5px; margin:8px 0 12px;}
   table.rank-table.acc{min-width:0;}
   table.rank-table.acc td:first-child{font-family:'Inter',sans-serif; color:var(--text); font-weight:600;}
   table.rank-table.acc td:nth-child(2){text-align:right; font-family:var(--font-mono); font-weight:400;}
@@ -1322,7 +1323,9 @@ function renderAccuracy(schedule){
     const aa = num(r['Act Away']), ah = num(r['Act Home']);
     let p = num(r['Home Win%']); if (p != null && p > 1) p /= 100;
     return { day: day(r.Date), p, total: num(r['Total (O/U)']), pa: num(r['Proj Away Goals']), ph: num(r['Proj Home Goals']),
-      aa, ah, conf: String(r['Confidence'] || ''), gs: [r['Away Goalie Source'], r['Home Goalie Source']].map(x => String(x || '').toLowerCase()) };
+      aa, ah, conf: String(r['Confidence'] || ''),
+      p1: (v => v != null && v > 1 ? v / 100 : v)(num(r['1P Home Win%'])), p1t: num(r['1P Total']), p1c: String(r['1P Confidence'] || ''),
+      a1: num(r['Act Away P1']), h1: num(r['Act Home P1']), gs: [r['Away Goalie Source'], r['Home Goalie Source']].map(x => String(x || '').toLowerCase()) };
   }).filter(g => g.aa != null && g.ah != null && g.p != null && g.aa !== g.ah && g.day);
   // Regular season only: drop September (preseason) games
   G = G.filter(g => g.day.slice(5, 7) !== '09');
@@ -1349,6 +1352,33 @@ function renderAccuracy(schedule){
   const weekRows = weeks.map(w => { const g = G.filter(x => wk(x.day) === w), te = g.filter(x => x.total != null).map(x => x.total - (x.aa + x.ah));
     return `<tr><td>${shortDay(w)}</td><td>${g.length}</td><td>${P(rate(g))}</td><td>${f2(avg(te.map(Math.abs)))}</td><td>${sg(avg(te))}</td></tr>`; }).join('');
   const bias = avg(tErr);
+  // 1st period: games with a recorded 1st-period score
+  const P1 = G.filter(g => g.a1 != null && g.h1 != null && g.p1 != null);
+  const P1d = P1.filter(g => g.a1 !== g.h1);
+  const r1 = list => list.length ? list.filter(g => (g.p1 >= .5) === (g.h1 > g.a1)).length / list.length : null;
+  const t1 = P1.filter(g => g.p1t != null).map(g => g.p1t - (g.a1 + g.h1));
+  const p1Conf = ['Strong', 'Moderate', 'Toss-up'].map(c => { const g = P1d.filter(x => x.p1c.toLowerCase().startsWith(c.toLowerCase().slice(0, 4))); return g.length ? `<tr><td>${c}</td><td>${g.length}</td><td>${P(r1(g))}</td></tr>` : ''; }).join('');
+  const goals1 = n => P(P1.length ? P1.filter(g => g.a1 + g.h1 === n).length / P1.length : null);
+  const p1Html = P1.length ? `
+    <h3 class="acc-section">1st period</h3>
+    <div class="acc-stats">
+      <div class="acc-stat"><div class="v">${P1.length}</div><div class="k">Games with 1P score</div></div>
+      <div class="acc-stat"><div class="v">${P(r1(P1d))}</div><div class="k">1P leader right (${P1d.length} decided)</div></div>
+      <div class="acc-stat"><div class="v">${P(P1.length ? (P1.length - P1d.length) / P1.length : null)}</div><div class="k">1P ended tied</div></div>
+      <div class="acc-stat"><div class="v">${f2(avg(t1.map(Math.abs)))}</div><div class="k">Avg 1P total miss</div></div>
+      <div class="acc-stat"><div class="v">${sg(avg(t1))}</div><div class="k">1P total bias</div></div>
+      <div class="acc-stat"><div class="v">${f2(avg(P1.map(g => g.a1 + g.h1)))}</div><div class="k">Avg actual 1P goals</div></div>
+    </div>
+    <div class="acc-grid">
+      <div><h3>1P leader by confidence</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>1P pick</th><th>Games</th><th>Right</th></tr></thead><tbody>${p1Conf}
+        <tr><td>All decided periods</td><td>${P1d.length}</td><td>${P(r1(P1d))}</td></tr></tbody></table></div></div>
+      <div><h3>1P goals</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Measure</th><th>Value</th></tr></thead><tbody>
+        <tr><td>Average projected 1P total</td><td>${f2(avg(P1.filter(g => g.p1t != null).map(g => g.p1t)))}</td></tr>
+        <tr><td>Scoreless 1st period</td><td>${goals1(0)}</td></tr>
+        <tr><td>Exactly 1 goal</td><td>${goals1(1)}</td></tr>
+        <tr><td>2+ goals</td><td>${P(P1.length ? P1.filter(g => g.a1 + g.h1 >= 2).length / P1.length : null)}</td></tr>
+        <tr><td>Model 1P total higher than actual</td><td>${P(t1.length ? t1.filter(x => x > 0).length / t1.length : null)}</td></tr></tbody></table></div></div>
+    </div>` : '';
   body.innerHTML = `
     <div class="acc-stats">
       <div class="acc-stat"><div class="v">${G.length}</div><div class="k">Games graded</div></div>
@@ -1369,8 +1399,8 @@ function renderAccuracy(schedule){
         <tr><td>Average projected total</td><td>${f2(avg(G.filter(g => g.total != null).map(g => g.total)))}</td></tr>
         <tr><td>Average actual total</td><td>${f2(avg(G.map(g => g.aa + g.ah)))}</td></tr></tbody></table></div></div>
       <div><h3>By week</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Week of</th><th>Games</th><th>Winners</th><th>Total miss</th><th>Total bias</th></tr></thead><tbody>${weekRows}</tbody></table></div></div>
-    </div>
-    <p class="acc-note">Every regular-season game on the model sheet's Schedule tab with a final score, graded against the prediction it recorded before puck drop. "Expected" is the average win % the model gave its picks in that band; a well-calibrated model lands close to it. Winners include overtime and shootout results. 1st-period picks aren't graded because the sheet doesn't record 1st-period scores yet. The sheet's Accuracy Tracker tab also holds a 2025–26 backtest.</p>`;
+    </div>${p1Html}
+    <p class="acc-note">Every regular-season game on the model sheet's Schedule tab with a final score, graded against the prediction it recorded before puck drop. "Expected" is the average win % the model gave its picks in that band; a well-calibrated model lands close to it. Winners include overtime and shootout results. 1st-period leader picks are graded only when the period didn't end tied; 1st-period scores are recorded with each night's results. The sheet's Accuracy Tracker tab also holds a 2025–26 backtest.</p>`;
 }
 
 /* ── Standings ────────────────────────────────────────────────────────── */
