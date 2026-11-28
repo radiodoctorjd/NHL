@@ -1569,7 +1569,7 @@ function runPredictor(){
     return;
   }
 
-  const HOME_ICE_ADV = 50, ELO_SCALE = 400, ELO_DIVISOR = 200, GOALIE_WEIGHT = 0.35, P1_SHARE = 0.33;
+  const HOME_ICE_ADV = 50, ELO_SCALE = 400, ELO_DIVISOR = 200, GOALIE_WEIGHT = 0.35, P1_SHARE = 0.29;
 
   const awayGoalie = _goaliesData.find(g => g['Team Abbr']===awayAbbr && g['Goalie Name']===awayGoalieName);
   const homeGoalie = _goaliesData.find(g => g['Team Abbr']===homeAbbr && g['Goalie Name']===homeGoalieName);
