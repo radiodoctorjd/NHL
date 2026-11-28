@@ -254,6 +254,19 @@
   table.rank-table td:first-child{font-family:'Oswald',sans-serif; color:var(--text-faint); text-align:left;}
   table.rank-table td:nth-child(2){text-align:left; font-family:'Inter',sans-serif; font-weight:600;}
   table.rank-table tr:hover td{background:var(--row-hover);}
+  /* Accuracy tab */
+  .acc-stats{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; margin-bottom:20px;}
+  .acc-stat{border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--panel);}
+  .acc-stat .v{font-family:'Oswald',sans-serif; font-weight:700; font-size:24px;}
+  .acc-stat .k{font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.4px;}
+  .acc-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,440px),1fr)); gap:18px; margin-bottom:20px;}
+  .acc-grid h3{font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; text-transform:uppercase; letter-spacing:.4px; margin:0 0 8px;}
+  table.rank-table.acc{min-width:0;}
+  table.rank-table.acc td:first-child{font-family:'Inter',sans-serif; color:var(--text); font-weight:600;}
+  table.rank-table.acc td:nth-child(2){text-align:right; font-family:var(--font-mono); font-weight:400;}
+  table.rank-table.acc th:nth-child(2){text-align:right;}
+  .acc-pos{color:var(--green);} .acc-neg{color:var(--red);}
+  .acc-note{font-size:12px; color:var(--text-faint); max-width:80ch; line-height:1.5; margin-bottom:30px;}
   .conf-tag{
     display:inline-block; padding:1px 7px; border-radius:4px; font-size:10px; font-weight:700;
     margin-left:6px; letter-spacing:0.3px;
@@ -383,6 +396,7 @@
   <button class="tab-btn" data-tab="standings">Standings</button>
   <button class="tab-btn" data-tab="rankings">Elo Rankings</button>
   <button class="tab-btn" data-tab="teamstats">Team Stats</button>
+  <button class="tab-btn" data-tab="accuracy">Accuracy</button>
   <button class="tab-btn" data-tab="predictor">Matchup Predictor</button>
 </nav>
 
@@ -417,6 +431,12 @@
     <div class="section-title">Team Stats</div>
     <div class="section-subtitle" id="teamstats-subtitle">Loading…</div>
     <div class="teamstats-grid" id="teamstats-grid"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-accuracy">
+    <div class="section-title">Model Accuracy</div>
+    <div class="section-subtitle" id="accuracy-subtitle">Loading…</div>
+    <div id="accuracy-body"></div>
   </section>
 
   <section class="tab-panel" id="tab-predictor">
@@ -956,6 +976,8 @@ async function loadAll(){
 
     populatePredictor(_teamsData, _goaliesData);
 
+    renderAccuracy(schedule);
+
   } catch(err){
     const msg = err.message || 'Unknown error';
     ['today-games','tomorrow-games'].forEach(id => showError(id, msg));
@@ -1289,6 +1311,66 @@ function renderDayGames(games, containerId, subtitleId, label){
     return;
   }
   el.innerHTML = games.map(renderGameCard).join('');
+}
+
+/* ── Accuracy: every finished game on the Schedule tab vs its prediction ── */
+function renderAccuracy(schedule){
+  const body = document.getElementById('accuracy-body');
+  const num = v => v === '' || v == null || isNaN(Number(v)) ? null : Number(v);
+  const day = v => { const d = new Date(v); return isNaN(d) ? '' : etDay(d); };
+  let G = (schedule || []).map(r => {
+    const aa = num(r['Act Away']), ah = num(r['Act Home']);
+    let p = num(r['Home Win%']); if (p != null && p > 1) p /= 100;
+    return { day: day(r.Date), p, total: num(r['Total (O/U)']), pa: num(r['Proj Away Goals']), ph: num(r['Proj Home Goals']),
+      aa, ah, conf: String(r['Confidence'] || ''), gs: [r['Away Goalie Source'], r['Home Goalie Source']].map(x => String(x || '').toLowerCase()) };
+  }).filter(g => g.aa != null && g.ah != null && g.p != null && g.aa !== g.ah && g.day);
+  // Regular season only: drop September (preseason) games
+  G = G.filter(g => g.day.slice(5, 7) !== '09');
+  document.getElementById('accuracy-subtitle').textContent = G.length
+    ? `${G.length} finished games this season · ${shortDay(G.map(g => g.day).sort()[0])} – ${shortDay(G.map(g => g.day).sort().slice(-1)[0])}`
+    : 'No finished games yet';
+  if (!G.length){ body.innerHTML = ''; return; }
+  const P = x => x == null ? '—' : (x*100).toFixed(1) + '%';
+  const f2 = x => x == null ? '—' : x.toFixed(2);
+  const sg = x => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(2);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const right = g => (g.p >= .5) === (g.ah > g.aa);
+  const pk = g => Math.max(g.p, 1 - g.p);
+  const tErr = G.filter(g => g.total != null).map(g => g.total - (g.aa + g.ah));
+  const mErr = G.filter(g => g.pa != null && g.ph != null).map(g => (g.ph - g.pa) - (g.ah - g.aa));
+  const rate = list => list.length ? list.filter(right).length / list.length : null;
+  const bands = [['50–55%', .5, .55], ['55–60%', .55, .6], ['60–65%', .6, .65], ['65%+', .65, 1.01]].map(([l, a, b]) => {
+    const g = G.filter(x => pk(x) >= a && pk(x) < b), e = avg(g.map(pk)), r = rate(g);
+    return `<tr><td>${l}</td><td>${g.length}</td><td>${P(r)}</td><td>${P(e)}</td><td class="${r != null && r - e > 0 ? 'acc-pos' : r != null && r - e < 0 ? 'acc-neg' : ''}">${r == null ? '—' : (r - e > 0 ? '+' : '') + ((r - e)*100).toFixed(1) + '%'}</td></tr>`; }).join('');
+  const conf = ['Strong', 'Moderate', 'Toss-up'].map(c => { const g = G.filter(x => x.conf.toLowerCase().startsWith(c.toLowerCase().slice(0, 4))); return `<tr><td>${c}</td><td>${g.length}</td><td>${P(rate(g))}</td></tr>`; }).join('');
+  const both = G.filter(g => g.gs.every(s => s === 'confirmed')), proj = G.filter(g => g.gs.some(s => s && s !== 'confirmed'));
+  const wk = d => { const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); return dt.toISOString().slice(0, 10); };
+  const weeks = [...new Set(G.map(g => wk(g.day)))].sort().reverse();
+  const weekRows = weeks.map(w => { const g = G.filter(x => wk(x.day) === w), te = g.filter(x => x.total != null).map(x => x.total - (x.aa + x.ah));
+    return `<tr><td>${shortDay(w)}</td><td>${g.length}</td><td>${P(rate(g))}</td><td>${f2(avg(te.map(Math.abs)))}</td><td>${sg(avg(te))}</td></tr>`; }).join('');
+  const bias = avg(tErr);
+  body.innerHTML = `
+    <div class="acc-stats">
+      <div class="acc-stat"><div class="v">${G.length}</div><div class="k">Games graded</div></div>
+      <div class="acc-stat"><div class="v">${P(rate(G))}</div><div class="k">Winners right</div></div>
+      <div class="acc-stat"><div class="v">${f2(avg(tErr.map(Math.abs)))}</div><div class="k">Avg total miss (goals)</div></div>
+      <div class="acc-stat"><div class="v">${sg(bias)}</div><div class="k">Total bias</div></div>
+      <div class="acc-stat"><div class="v">${P(tErr.length ? tErr.filter(x => Math.abs(x) <= 1).length / tErr.length : null)}</div><div class="k">Totals within 1 goal</div></div>
+      <div class="acc-stat"><div class="v">${f2(avg(mErr.map(Math.abs)))}</div><div class="k">Avg margin miss (goals)</div></div>
+    </div>
+    <div class="acc-grid">
+      <div><h3>By win probability</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Pick's win %</th><th>Games</th><th>Right</th><th>Expected</th><th>vs expected</th></tr></thead><tbody>${bands}</tbody></table></div></div>
+      <div><h3>By confidence &amp; goalie</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Group</th><th>Games</th><th>Winners right</th></tr></thead><tbody>${conf}
+        <tr><td>Both goalies confirmed</td><td>${both.length}</td><td>${P(rate(both))}</td></tr>
+        <tr><td>A goalie was projected</td><td>${proj.length}</td><td>${P(rate(proj))}</td></tr></tbody></table></div></div>
+      <div><h3>Totals</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Measure</th><th>Value</th></tr></thead><tbody>
+        <tr><td>Model total higher than actual</td><td>${P(tErr.length ? tErr.filter(x => x > 0).length / tErr.length : null)}</td></tr>
+        <tr><td>Model total lower than actual</td><td>${P(tErr.length ? tErr.filter(x => x < 0).length / tErr.length : null)}</td></tr>
+        <tr><td>Average projected total</td><td>${f2(avg(G.filter(g => g.total != null).map(g => g.total)))}</td></tr>
+        <tr><td>Average actual total</td><td>${f2(avg(G.map(g => g.aa + g.ah)))}</td></tr></tbody></table></div></div>
+      <div><h3>By week</h3><div class="rank-table-wrap"><table class="rank-table acc"><thead><tr><th>Week of</th><th>Games</th><th>Winners</th><th>Total miss</th><th>Total bias</th></tr></thead><tbody>${weekRows}</tbody></table></div></div>
+    </div>
+    <p class="acc-note">Every regular-season game on the model sheet's Schedule tab with a final score, graded against the prediction it recorded before puck drop. "Expected" is the average win % the model gave its picks in that band; a well-calibrated model lands close to it. Winners include overtime and shootout results. 1st-period picks aren't graded because the sheet doesn't record 1st-period scores yet. The sheet's Accuracy Tracker tab also holds a 2025–26 backtest.</p>`;
 }
 
 /* ── Standings ────────────────────────────────────────────────────────── */
